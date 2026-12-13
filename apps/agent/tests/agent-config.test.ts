@@ -13,6 +13,7 @@ describe('loadAgentConfig', () => {
             deviceTokenFile: '/tmp/token',
             loopbackPort: 53,
             fallbackDohUrl: 'https://1.0.0.1/dns-query',
+            failOpenMaxMinutes: 15,
             queueFile: undefined,
         });
     });

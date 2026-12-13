@@ -6,11 +6,17 @@ export interface AgentConfig {
   deviceTokenFile: string;
   loopbackPort: number;
   fallbackDohUrl: string;
+  failOpenMaxMinutes: number;
   queueFile: string | undefined;
 }
 
 /** An IP address, not a name: see checkFallbackUrl. Answered in under a second on both networks measured. */
 const DEFAULT_FALLBACK_DOH = 'https://1.0.0.1/dns-query';
+
+/** How long the agent keeps browsing open while the gateway is unreachable. Bounded in code, so a mistake cannot turn it into forever. */
+const DEFAULT_FAIL_OPEN_MAX_MINUTES = 15;
+const MIN_FAIL_OPEN_MAX_MINUTES = 1;
+const MAX_FAIL_OPEN_MAX_MINUTES = 60;
 
 function readVar(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name];
@@ -79,12 +85,23 @@ export function loadAgentConfig(env: NodeJS.ProcessEnv): AgentConfig {
   const fallbackDohUrl = readVar(env, 'AGENT_FALLBACK_DOH') ?? DEFAULT_FALLBACK_DOH;
   checkFallbackUrl('AGENT_FALLBACK_DOH', fallbackDohUrl, errors);
 
+  let failOpenMaxMinutes = DEFAULT_FAIL_OPEN_MAX_MINUTES;
+  const rawFailOpen = readVar(env, 'AGENT_FAIL_OPEN_MAX_MINUTES');
+  if (rawFailOpen !== undefined) {
+    const minutes = /^\d{1,3}(\.\d{1,2})?$/.test(rawFailOpen) ? Number(rawFailOpen) : Number.NaN;
+    if (Number.isNaN(minutes) || minutes < MIN_FAIL_OPEN_MAX_MINUTES || minutes > MAX_FAIL_OPEN_MAX_MINUTES) {
+      errors.push(`AGENT_FAIL_OPEN_MAX_MINUTES must be a number from ${MIN_FAIL_OPEN_MAX_MINUTES} to ${MAX_FAIL_OPEN_MAX_MINUTES}`);
+    } else {
+      failOpenMaxMinutes = minutes;
+    }
+  }
+
   const queueFile = readVar(env, 'AGENT_QUEUE_FILE');
 
   if (errors.length > 0 || gatewayUrl === undefined || deviceTokenFile === undefined) {
     throw new Error(`Invalid agent configuration:\n- ${errors.join('\n- ')}`);
   }
-  return { gatewayUrl, deviceTokenFile, loopbackPort, fallbackDohUrl, queueFile };
+  return { gatewayUrl, deviceTokenFile, loopbackPort, fallbackDohUrl, failOpenMaxMinutes, queueFile };
 }
 
 /** Reads the device token from a file that only its owner may read. */

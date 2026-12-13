@@ -85,9 +85,6 @@ function errorMessageOf(err: unknown): string {
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Shared by the stub's fail-open limit and the audit reporter, so the log states the limit actually in force. */
-const FAIL_OPEN_MAX_MINUTES = 15;
-
 /** The stub must answer through a reachable, accepting gateway before the OS is pointed at it. */
 async function startupCheck(stub: AgentStub): Promise<void> {
   const query = Buffer.from(
@@ -239,7 +236,7 @@ export async function startAgent(env: NodeJS.ProcessEnv): Promise<AgentHandle> {
   const sender = new AgentEventSender({ outbox, gatewayUrl: config.gatewayUrl, deviceToken: token });
   const reporter = new AgentAuditReporter({
     outbox,
-    failOpenMaxMinutes: FAIL_OPEN_MAX_MINUTES,
+    failOpenMaxMinutes: config.failOpenMaxMinutes,
     onRecorded: () => sender.kick(),
   });
   const userResolver = new SessionUserResolver();
@@ -249,7 +246,7 @@ export async function startAgent(env: NodeJS.ProcessEnv): Promise<AgentHandle> {
       gatewayUrl: config.gatewayUrl,
       deviceToken: token,
       fallbackUpstreamDoh: config.fallbackDohUrl,
-      failOpenMaxMinutes: FAIL_OPEN_MAX_MINUTES,
+      failOpenMaxMinutes: config.failOpenMaxMinutes,
       onStateChange: (change) => reporter.gatewayStateChanged(change),
       consoleUser: () => userResolver.current(),
     },
