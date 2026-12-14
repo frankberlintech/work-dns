@@ -1,0 +1,13 @@
+name: DevSecOps Security Gate
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  enforce-security:
+    uses: berlintechSec/security-central/.github/workflows/ai-security-gate.yml@main
+    secrets: inherit
