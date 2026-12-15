@@ -9,5 +9,4 @@ permissions:
 
 jobs:
   enforce-security:
-    uses: berlintechSec/security-central/.github/workflows/ai-security-gate.yml@main
-    secrets: inherit
+    uses: berlintechSec/security-central/.github/workflows/ai-security-gate.yml@d9c5bc224d60c911112e1a1a7a4734f06f3a58b9
